@@ -1,42 +1,42 @@
 EmbodiedRadar QA Summary | Tuesday, 22 December 2026
-Stats: total=2418 nc=1552 cands=290 screened=260 kept=175 T1=15 T2=20 Repl=10
-LLM: model=deepseek-flash calls=311 (A=295, B=15) err=0 num_warns=0 elapsed=88.2s
+Stats: total=2418 nc=1552 cands=290 screened=260 kept=168 T1=15 T2=20 Repl=10
+LLM: model=deepseek-flash calls=311 (A=295, B=15) err=0 num_warns=0 elapsed=122.37s
 
 === TIER 1 (Deep 5-Part Read) ===
- 1. [2612.35514] SIMON: Agentic Self-Improving Humanoid Motion | final=11.93 (content=10.0 [R5/N5/E5] + prior=3.5) | real=True | src=pdf | orgs=UIUC, Amazon FAR, Stanford University | pis=['Saurabh Gupta', 'C. Karen Liu']
- 2. [2612.33800] PRIME: RL in Programmable Physical Worlds | final=11.74 (content=9.65 [R5/N4/E5] + prior=3.8) | real=True | src=html5 | orgs=University of Massachusetts Amherst, University College London, Carnegie Mellon University, Stanford University, Princeton University | pis=['David Held', 'Jiajun Wu', 'Yejin Choi', 'Chuang Gan']
- 3. [2612.32225] ShiftBack: Inference-Time OOD Correction | final=11.3 (content=9.65 [R5/N4/E5] + prior=3.0) | real=True | src=html5 | orgs=National University of Singapore, Nanyang Technological University | pis=['Guillaume Sartoretti']
- 4. [2612.32223] Act by Drawing: Action Panel WAM | final=11.15 (content=9.5 [R5/N4/E5] + prior=3.0) | real=True | src=html5 | orgs=Peking University, Galbot, University of Science and Technology of China, The University of Hong Kong, Institute of Automation, Chinese Academy of Sciences | pis=['He Wang']
- 5. [2612.33252] Certified Exciting Trajectories for Humanoid SysID | final=10.95 (content=9.35 [R4/N4/E5] + prior=2.9) | real=True | src=html5 | orgs=LAAS-CNRS, Université de Toulouse, CNRS, IPAL Singapore | pis=['Olivier Stasse']
- 6. [2612.33920] Twin-DAgger: DT + Human Corrections | final=10.79 (content=8.7 [R5/N4/E4] + prior=3.8) | real=True | src=html5 | orgs=Peking University, Shanghai Jiao Tong University | pis=['Shanghang Zhang']
- 7. [2612.32619] SlotWorld: Object-Centric World Model | final=10.66 (content=8.85 [R5/N4/E4] + prior=3.3) | real=True | src=html5 | orgs=New York University, Tsinghua University | pis=['Lerrel Pinto']
- 8. [2612.35085] Self-Fulfilling Views in Robot Policies | final=10.48 (content=9.6 [R5/N5/E4] + prior=1.6) | real=True | src=html5 | orgs=Shanghai University, Fudan University, Guangzhou Institutes of Biomedicine and Health, Chinese Academy of Sciences, Sanda University, Nanjing University | pis=[]
- 9. [2612.33269] RITE: Reflex Interrupts for Humanoid Evasion | final=10.4 (content=8.7 [R5/N4/E4] + prior=3.1) | real=True | src=html5 | orgs=Tongji University, Peking University, ShanghaiTech University, WorldMind | pis=['Jingya Wang', 'Hao Dong']
-10. [2612.35449] DexWLA: Dexterous World-Language-Action | final=10.38 (content=9.5 [R5/N4/E5] + prior=1.6) | real=True | src=html5 | orgs=Sharpa Robotics, SJTU | pis=[]
-11. [2612.31969] BDM: Force-Aware Bin Dynamics Model | final=10.34 (content=8.85 [R5/N4/E4] + prior=2.7) | real=True | src=html5 | orgs=Amazon Robotics, University of Illinois at Urbana-Champaign | pis=[]
-12. [2612.34071] CoSiT: Real-to-Sim-to-Real Manipulation | final=10.29 (content=8.7 [R5/N4/E4] + prior=2.9) | real=True | src=html5 | orgs=S-Lab, Nanyang Technological University, ACE Robotics | pis=['Xingang Pan']
-13. [2612.32395] EvoDex: Self-Evolving Dexterous Agents | final=10.12 (content=8.85 [R5/N4/E4] + prior=2.3) | real=True | src=html5 | orgs=The Chinese University of Hong Kong, Tsinghua University | pis=[]
-14. [2612.32937] TARGET-VLA: Mask-Guided Visual Retrieval | final=10.12 (content=8.85 [R5/N4/E4] + prior=2.3) | real=True | src=html5 | orgs=Fudan University, Microsoft Research Asia, ByteDance Seed | pis=[]
-15. [2612.34276] PLATO: Unified World-State for VLA | final=10.12 (content=8.85 [R5/N4/E4] + prior=2.3) | real=True | src=html5 | orgs=Fudan University, University of Science and Technology of China, Shanghai Jiao Tong University, Peking University, X Square Robot | pis=[]
+ 1. [2612.33800] [具身 Agent 与规划] PRIME: RL Coding Agents in Physical Worlds | final=12.59 (content=9.5 [R5/N4/E5] + prior=3.8 + front=1.0) | fm=True real=True | src=html5 | orgs=University of Massachusetts Amherst, Independent Researcher, University College London, Carnegie Mellon University, Stanford University
+ 2. [2612.35514] [人形与腿式控制] SIMON: Agentic Humanoid Motion Synthesis | final=12.43 (content=10.0 [R5/N5/E5] + prior=3.5 + front=0.5) | fm=True real=True | src=pdf | orgs=UIUC, Amazon FAR, Stanford University
+ 3. [2612.32223] [世界模型与 WAM] Act by Drawing: Actions as Pixels for WAM | final=12.2 (content=9.5 [R5/N4/E5] + prior=3.0 + front=1.05) | fm=True real=True | src=html5 | orgs=Peking University, Galbot, University of Science and Technology of China, The University of Hong Kong, Institute of Automation, Chinese Academy of Sciences
+ 4. [2612.32225] [VLA 与通用操作] ShiftBack: Inference-Time OOD Correction | final=11.5 (content=8.85 [R5/N4/E4] + prior=3.0 + front=1.0) | fm=True real=True | src=html5 | orgs=National University of Singapore, Nanyang Technological University
+ 5. [2612.35449] [VLA 与通用操作] DexWLA: Dexterous World-Language-Action | final=11.38 (content=9.5 [R5/N4/E5] + prior=1.6 + front=1.0) | fm=True real=True | src=html5 | orgs=Sharpa Robotics, SJTU
+ 6. [2612.34071] [世界模型与 WAM] CoSiT: Real-to-Sim-to-Real Manipulation | final=11.35 (content=8.7 [R5/N4/E4] + prior=2.9 + front=1.05) | fm=True real=True | src=html5 | orgs=S-Lab, Nanyang Technological University, ACE Robotics
+ 7. [2612.32619] [世界模型与 WAM] SlotWorld: Object-Centric World Model | final=11.21 (content=8.85 [R5/N4/E4] + prior=3.3 + front=0.55) | fm=False real=True | src=html5 | orgs=New York University, Tsinghua University
+ 8. [2612.32937] [VLA 与通用操作] TARGET-VLA: Mask-Guided Visual Retrieval | final=11.12 (content=8.85 [R5/N4/E4] + prior=2.3 + front=1.0) | fm=True real=True | src=html5 | orgs=Fudan University, Microsoft Research Asia, ByteDance Seed
+ 9. [2612.34096] [VLA 与通用操作] WeaveMem: Streaming Memory for VLA | final=11.06 (content=8.85 [R5/N4/E4] + prior=2.2 + front=1.0) | fm=True real=True | src=html5 | orgs=Beihang University, Meituan
+10. [2612.34891] [世界模型与 WAM] FoCo-WAM: Force-Enhanced Counterfactual WAM | final=11.0 (content=8.85 [R5/N4/E4] + prior=2.0 + front=1.05) | fm=True real=True | src=html5 | orgs=OriginFlow, Peking University
+11. [2612.33920] [VLA 与通用操作] Twin-DAgger: DT + Human Corrections | final=10.99 (content=8.4 [R4/N4/E4] + prior=3.8 + front=0.5) | fm=False real=True | src=html5 | orgs=Peking University, AI 2 Robotics, Shanghai Jiao Tong University
+12. [2612.34276] [VLA 与通用操作] PLATO: Unified World-State for VLA | final=10.96 (content=8.7 [R5/N4/E4] + prior=2.3 + front=1.0) | fm=True real=True | src=html5 | orgs=Fudan University, University of Science and Technology of China, Shanghai Jiao Tong University, Peking University, X Square Robot
+13. [2612.33252] [人形与腿式控制] Certified Exciting Trajectories for Humanoid SysID | final=10.95 (content=9.35 [R4/N4/E5] + prior=2.9 + front=0.0) | fm=False real=True | src=html5 | orgs=LAAS-CNRS, Université de Toulouse, CNRS, IPAL, Singapore
+14. [2612.33052] [世界模型与 WAM] CLEAR: Scene Changes + Action Trajectories | final=10.95 (content=8.85 [R5/N4/E4] + prior=1.9 + front=1.05) | fm=True real=True | src=html5 | orgs=University of Science and Technology of China, Huazhong University of Science and Technology, The Chinese University of Hong Kong, Shenzhen
+15. [2612.35146] [VLA 与通用操作] Datum: Native Robot-Use Agent Baseline | final=10.95 (content=8.85 [R5/N4/E4] + prior=2.0 + front=1.0) | fm=True real=True | src=html5 | orgs=The University of Hong Kong, Nanyang Technological University, Peking University, A*STAR, Singapore, Sun Yat-sen University
 
 === TIER 2 (Quick Scan) ===
- 1. [2612.34096] WeaveMem: Streaming Memory for VLA | final=10.06 (content=8.85 + prior=2.2) | orgs=Beihang University, Meituan
- 2. [2612.31964] DomainADEPT: Cross-Domain World Model Adaptation | final=9.96 (content=9.35 + prior=1.1) | orgs=University of Toronto, LG Electronics Toronto AI Lab
- 3. [2612.34891] FoCo-WAM: Force-Enhanced Counterfactual WAM | final=9.95 (content=8.85 + prior=2.0) | orgs=OriginFlow, Peking University
- 4. [2612.35146] Datum: Native Robot-Use Agent SFT Baseline | final=9.95 (content=8.85 + prior=2.0) | orgs=The University of Hong Kong, Nanyang Technological University
- 5. [2612.32184] ReTime: Residual-Guided Temporal Resampling for VLA | final=9.89 (content=8.85 + prior=1.9) | orgs=Jilin University, Tencent Robotics X
- 6. [2612.33052] CLEAR: Scene Changes + Action Trajectories | final=9.89 (content=8.85 + prior=1.9) | orgs=University of Science and Technology of China, Huazhong University of Science and Technology
- 7. [2612.33253] NoteVLA: Note-Taking VLA for Non-Markovian Manipulation | final=9.89 (content=8.85 + prior=1.9) | orgs=The University of Hong Kong
- 8. [2612.34811] LiveRUA: Real-Time Interactive Robot-Use Agents | final=9.89 (content=8.85 + prior=1.9) | orgs=The Hong Kong University of Science and Technology (Guangzhou), OneRobotics
- 9. [2612.31736] Canonical Observation Pretraining | final=9.89 (content=8.4 + prior=2.7) | orgs=New York University
-10. [2612.33332] WeavePace: Wavelet Flow Action Pacing for VLA | final=9.74 (content=8.7 + prior=1.9) | orgs=Sun Yat-sen University, The University of Hong Kong
-11. [2612.34004] EmbodiGrade: Embodied Generalization Benchmark | final=9.74 (content=8.7 + prior=1.9) | orgs=Meituan, Beihang University
-12. [2612.33436] Demo2Eval: Single-Demo Real-to-Sim Eval | final=9.73 (content=8.85 + prior=1.6) | orgs=Shanghai Innovation Institute, Shanghai Jiao Tong University
-13. [2612.34207] UGVS: Uncertainty-Guided Viewpoint Search | final=9.58 (content=8.7 + prior=1.6) | orgs=Harbin Institute of Technology, Shenzhen, The Hong Kong University of Science and Technology
-14. [2612.34830] PARIS: Physical Agent-in-the-Loop VLA | final=9.58 (content=8.7 + prior=1.6) | orgs=Tsinghua University, TARSBOT
-15. [2612.34336] StateVLA: Persistent 3D State VLA | final=9.51 (content=8.85 + prior=1.2) | orgs=Shandong University, Shenzhen Loop Area Institute
-16. [2612.35354] CoLM: Controllable Humanoid Loco-Manipulation | final=9.45 (content=7.85 + prior=2.9) | orgs=USC
-17. [2612.34831] RF-DROPO: Adaptive DR for Soft Robot Sim2Real | final=9.38 (content=8.55 + prior=1.5) | orgs=Politecnico di Torino, Inria
-18. [2612.33783] FM-PCTG: Payload-Conditioned Trajectory Gen | final=9.28 (content=8.4 + prior=1.6) | orgs=University of Washington
-19. [2612.34907] ConfluxNav: RL Specialists to Generalist Nav | final=9.28 (content=8.4 + prior=1.6) | orgs=Unitree
-20. [2612.35238] Humanoid Goalkeeping: Dive & Get-Up | final=9.25 (content=8.7 + prior=1.0) | orgs=N/A
+ 1. [2612.32184] [VLA 与通用操作] ReTime: Residual-Guided Temporal Resampling for VLA | final=10.89 (content=8.85 + prior=1.9 + front=1.0) | fm=True | orgs=Jilin University, Tencent Robotics X
+ 2. [2612.34811] [具身 Agent 与规划] LiveRUA: Real-Time Interactive Robot-Use Agents | final=10.89 (content=8.85 + prior=1.9 + front=1.0) | fm=True | orgs=The Hong Kong University of Science and Technology (Guangzhou), OneRobotics
+ 3. [2612.32395] [灵巧手与触觉] EvoDex: Self-Evolving Dexterous Agents | final=10.81 (content=8.85 + prior=2.3 + front=0.7) | fm=True | orgs=The Chinese University of Hong Kong, Tsinghua University
+ 4. [2612.35354] [人形与腿式控制] CoLM: Controllable Humanoid Loco-Manipulation | final=10.79 (content=8.7 + prior=2.9 + front=0.5) | fm=True | orgs=USC
+ 5. [2612.33253] [VLA 与通用操作] NoteVLA: VLA with Structured Notes | final=10.74 (content=8.7 + prior=1.9 + front=1.0) | fm=True | orgs=The University of Hong Kong
+ 6. [2612.33332] [VLA 与通用操作] WeavePace: Wavelet Flow Action Pacing for VLA | final=10.74 (content=8.7 + prior=1.9 + front=1.0) | fm=True | orgs=Sun Yat-sen University, The University of Hong Kong
+ 7. [2612.31969] [灵巧手与触觉] BDM: Force-Aware Bin Dynamics Model | final=10.59 (content=8.4 + prior=2.7 + front=0.7) | fm=True | orgs=Amazon Robotics, University of Illinois at Urbana-Champaign
+ 8. [2612.34830] [VLA 与通用操作] PARIS: Physical Agent-in-the-Loop | final=10.58 (content=8.7 + prior=1.6 + front=1.0) | fm=True | orgs=Tsinghua University, TARSBOT
+ 9. [2612.31964] [世界模型与 WAM] DomainADEPT: Cross-Domain WM Adaptation | final=10.51 (content=9.35 + prior=1.1 + front=0.55) | fm=False | orgs=University of Toronto, LG Electronics, Toronto AI Lab
+10. [2612.33269] [人形与腿式控制] RITE: Humanoid Reflex Evasion Layer | final=10.4 (content=8.7 + prior=3.1 + front=0.0) | fm=False | orgs=Tongji University, Peking University
+11. [2612.34004] [具身评测与安全] EmbodiGrade: Embodied Generalization Benchmark | final=10.39 (content=8.7 + prior=1.9 + front=0.65) | fm=True | orgs=Meituan, Beihang University
+12. [2612.31736] [VLA 与通用操作] Canonical Observation Pretraining | final=10.39 (content=8.4 + prior=2.7 + front=0.5) | fm=False | orgs=New York University
+13. [2612.33436] [具身评测与安全] Demo2Eval: Single-Demo Real-to-Sim Eval | final=10.38 (content=8.85 + prior=1.6 + front=0.65) | fm=True | orgs=Shanghai Innovation Institute, Shanghai Jiao Tong University
+14. [2612.34207] [VLA 与通用操作] UGVS: Uncertainty-Guided Viewpoint Search | final=10.28 (content=8.4 + prior=1.6 + front=1.0) | fm=True | orgs=Harbin Institute of Technology, Shenzhen, The Hong Kong University of Science and Technology
+15. [2612.34257] [世界模型与 WAM] Rehearsal: Scalable World-Model MBRL | final=10.24 (content=8.7 + prior=0.9 + front=1.05) | fm=True | orgs=Cirquar Technologies, Nanjing University
+16. [2612.35137] [具身评测与安全] SafeRobo: Real-World Safe Manipulation Data | final=10.23 (content=8.7 + prior=1.6 + front=0.65) | fm=True | orgs=Ant Group, Ant AI Security Lab
+17. [2612.31577] [VLA 与通用操作] Scaling Embodiments for Robot Manipulation | final=10.14 (content=7.05 + prior=3.8 + front=1.0) | fm=True | orgs=Stanford University, Princeton University
+18. [2612.35204] [具身 Agent 与规划] HoloAgent-1: Unified Robot-Use Agent | final=10.01 (content=8.85 + prior=0.3 + front=1.0) | fm=True | orgs=Horizon Robotics
+19. [2612.35085] [具身评测与安全] Self-Fulfilling Views in Robot Policies | final=9.93 (content=8.4 + prior=1.6 + front=0.65) | fm=True | orgs=Shanghai University, Fudan University
+20. [2612.32909] [VLA 与通用操作] TSAF: Distilling Slow Agents for Dynamic Manipulation | final=9.86 (content=8.7 + prior=0.3 + front=1.0) | fm=True | orgs=National Taiwan University

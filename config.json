@@ -1,5 +1,22 @@
 {
   "categories": ["cs.RO", "cs.CV", "cs.AI", "cs.LG", "cs.CL", "eess.SY", "cs.GR"],
+  "topic_display_order": [
+    "世界模型与 WAM",
+    "VLA 与通用操作",
+    "具身 Agent 与规划",
+    "灵巧手与触觉",
+    "人形与腿式控制",
+    "具身评测与安全"
+  ],
+  "topic_priority_bonus": {
+    "世界模型与 WAM": 0.55,
+    "VLA 与通用操作": 0.50,
+    "具身 Agent 与规划": 0.50,
+    "灵巧手与触觉": 0.20,
+    "人形与腿式控制": 0.0,
+    "具身评测与安全": 0.15
+  },
+  "foundation_model_bonus": 0.50,
   "deepseek_base_url": "https://api.deepseek.com",
   "fast_model": "deepseek-flash",
   "pro_model": "deepseek-v4-pro",

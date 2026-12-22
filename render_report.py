@@ -21,7 +21,7 @@ def inline_md_for_html(text: str) -> str:
     t = esc(text)
     t = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r'<a href="\2">\1</a>', t)
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
-    t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
     t = pretty_math(t)
     return t
 
@@ -207,6 +207,7 @@ code {
 .badge-score { background: #0f172a; color: #f8fafc; }
 .badge-sub { background: #f1f5f9; color: #334155; border: 0.5px solid #cbd5e1; }
 .badge-real { background: #dcfce7; color: #166534; border: 0.5px solid #86efac; }
+.badge-fm { background: #ede9fe; color: #5b21b6; border: 0.5px solid #c4b5fd; }
 .badge-ft { background: #ccfbf1; color: #115e59; border: 0.5px solid #5eead4; }
 .badge-warn { background: #fee2e2; color: #991b1b; border: 0.5px solid #fca5a5; }
 
@@ -251,6 +252,25 @@ code {
 """
 
 
+DEFAULT_TOPIC_ORDER = [
+    "世界模型与 WAM",
+    "VLA 与通用操作",
+    "具身 Agent 与规划",
+    "灵巧手与触觉",
+    "人形与腿式控制",
+    "具身评测与安全",
+]
+
+
+def ordered_topic_groups(papers: List[Dict[str, Any]], digest: Dict[str, Any]) -> List[tuple[str, List[Dict[str, Any]]]]:
+    order = digest.get("topic_display_order") or DEFAULT_TOPIC_ORDER
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for p in papers:
+        grouped.setdefault(p.get("sub_topic") or "VLA 与通用操作", []).append(p)
+    ordered_keys = [t for t in order if t in grouped] + [t for t in grouped if t not in order]
+    return [(k, grouped[k]) for k in ordered_keys]
+
+
 def fmt_authors_line(p: Dict[str, Any]) -> str:
     orgs = ", ".join(p.get("affiliations_norm") or []) or "未在首页标明机构"
     pis = p.get("matched_pis") or []
@@ -262,10 +282,12 @@ def fmt_authors_line(p: Dict[str, Any]) -> str:
 
 
 def fmt_score_text(p: Dict[str, Any]) -> str:
+    fb = p.get("frontier_bonus", 0.0)
+    fb_str = f" + 前沿 {fb:.2f}" if fb else ""
     return (
         f"综合 {p.get('final_score', 0):.1f} "
         f"(内容 {p.get('content_score', 0):.1f} [相关{p.get('relevance_score',0)}/创新{p.get('novelty_score',0)}/扎实{p.get('rigor_score',0)}] "
-        f"+ 先验 {p.get('prior_score', 0):.1f})"
+        f"+ 先验 {p.get('prior_score', 0):.1f}{fb_str})"
     )
 
 
@@ -284,10 +306,10 @@ def render_markdown(digest: Dict[str, Any], out_md: Path) -> None:
     lines.append(f"# EmbodiedRadar 具身智能论文精读日报（{digest['listing_date']}）\n")
     lines.append(f"> [!NOTE]")
     lines.append(f"> **抓取批次**：`{digest['listing_date']}`（覆盖 {cat_str}）。")
-    lines.append(f"> **核心聚焦**：VLA/通用操作 · 世界模型/WAM · 灵巧手/触觉 · 人形/腿式控制 · 具身 Agent · 具身评测与安全。")
+    lines.append(f"> **核心聚焦（优先前置）**：世界模型/WAM · VLA/通用操作 · 具身 Agent · 灵巧手/触觉 · 人形/腿式控制 · 具身评测与安全（深度结合大模型/基础模型前沿工作优先排序）。")
     lines.append(
         f"> **筛选机制**：本地去重机构/PI核验（含 PDF 首页回退） + DeepSeek (`{usage.get('fast_model', 'disabled')}`) "
-        f"Stage A 质量 Rubric 初筛（内容分主导，反灌水扣分） + Stage B Tier 1 正文五段式深度精读 + 原文数字回验。\n"
+        f"Stage A 质量 Rubric 初筛（内容分主导 + WAM/VLA/Agent 与基础模型前沿加权） + Stage B Tier 1 正文五段式深度精读 + 原文数字回验。\n"
     )
 
     lines.append("## 一、筛选漏斗与统计\n")
@@ -311,21 +333,19 @@ def render_markdown(digest: Dict[str, Any], out_md: Path) -> None:
             lines.append(f"{idx}. **{t.get('title', '')}**：{t.get('detail', '')}")
         lines.append("")
 
-    # Tier 1: Five-part deep reading cards grouped by sub_topic (keeping overall top-score order of topics)
+    # Tier 1: Five-part deep reading cards in fixed strategic topic order (WAM -> VLA -> Agent first!)
     lines.append(f"## 三、Tier 1：S 级深度精读（{len(digest['tier1'])} 篇 · 正文五段式解析）\n")
-    grouped: Dict[str, List[Dict[str, Any]]] = {}
-    for p in digest["tier1"]:
-        grouped.setdefault(p.get("sub_topic") or "VLA 与通用操作", []).append(p)
     num = 1
-    for topic, plist in grouped.items():
+    for topic, plist in ordered_topic_groups(digest["tier1"], digest):
         lines.append(f"### {topic}（{len(plist)} 篇）\n")
         for p in plist:
             venue = f" **`{p['venue']}`**" if p.get("venue") else ""
+            fm_b = " `基础模型/FM`" if p.get("uses_foundation_model") else ""
             real_b = " `真机验证`" if p.get("has_real_robot") else ""
             ft_b = f" `{fmt_fulltext_label(p.get('fulltext_source', 'abstract_only'))}`"
             proj = f" · [Project/Code]({p['links'][0]})" if p.get("links") else ""
             warn = f" ⚠️`待复核数字: {', '.join(p['hallucination_warnings'])}`" if p.get("hallucination_warnings") else ""
-            lines.append(f"{num}. **[{p['title']}]({p['url']})** (`{p['source_cat']}`){venue}{real_b}{ft_b}{proj}{warn}")
+            lines.append(f"{num}. **[{p['title']}]({p['url']})** (`{p['source_cat']}`){venue}{fm_b}{real_b}{ft_b}{proj}{warn}")
             lines.append(f"   - **单位与评分**：{fmt_authors_line(p)} ｜ `{fmt_score_text(p)}`")
             lines.append(f"   - **1. 问题与动机**：{p.get('problem_and_motivation') or p.get('problem_short', '')}")
             lines.append(f"   - **2. 核心方法**：{p.get('method_mechanism') or p.get('method_short', '')}")
@@ -333,8 +353,8 @@ def render_markdown(digest: Dict[str, Any], out_md: Path) -> None:
             contribs = [c.rstrip("。；; ") for c in (p.get("core_contributions") or []) if c.strip()]
             if contribs:
                 lines.append("   - **4. 核心贡献**：" + "；".join(contribs) + "。")
-            lim_auth = p.get("limitations_author") or "正文未单列"
-            lim_crit = p.get("limitations_critical") or p.get("limitation_cue") or ""
+            lim_auth = re.sub(r"^(?:【?作者自述】?[:：]\s*)+", "", (p.get("limitations_author") or "正文未单列").strip())
+            lim_crit = re.sub(r"^(?:【?审稿视角】?[:：]\s*)+", "", (p.get("limitations_critical") or p.get("limitation_cue") or "").strip())
             lines.append(f"   - **5. 局限与缺陷**：【作者自述】{lim_auth} 【审稿视角】{lim_crit}")
             lines.append("")
             num += 1
@@ -351,6 +371,8 @@ def render_markdown(digest: Dict[str, Any], out_md: Path) -> None:
         badges = []
         if p.get("venue"):
             badges.append(f"**{p['venue']}**")
+        if p.get("uses_foundation_model"):
+            badges.append("`FM`")
         if p.get("has_real_robot"):
             badges.append("`真机`")
         if p.get("links"):
@@ -451,27 +473,27 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
         )
         trends_html = f'<h2 class="sec-h2">二、核心趋势速览</h2><div class="trends-grid">{t_cards}</div>'
 
-    # Tier 1 Five-Part Deep Reading Cards
-    grouped: Dict[str, List[Dict[str, Any]]] = {}
-    for p in digest["tier1"]:
-        grouped.setdefault(p.get("sub_topic") or "VLA 与通用操作", []).append(p)
+    # Tier 1 Five-Part Deep Reading Cards in strategic topic order (WAM -> VLA -> Agent first!)
     t1_blocks = [
         f'<h2 class="sec-h2">三、Tier 1：S 级深度精读（{len(digest["tier1"])} 篇 · 正文五段式解析）</h2>'
     ]
     num = 1
-    for topic, plist in grouped.items():
+    for topic, plist in ordered_topic_groups(digest["tier1"], digest):
         t1_blocks.append(f'<h3 class="sec-h3">{esc(topic)}（{len(plist)} 篇）</h3>')
         for p in plist:
             v_badge = f'<span class="badge badge-venue">{esc(p["venue"])}</span>' if p.get("venue") else ""
+            fm_badge = '<span class="badge badge-fm">基础模型/FM</span>' if p.get("uses_foundation_model") else ""
             real_badge = '<span class="badge badge-real">真机验证</span>' if p.get("has_real_robot") else ""
             ft_badge = f'<span class="badge badge-ft">{esc(fmt_fulltext_label(p.get("fulltext_source", "abstract_only")))}</span>'
             w_badge = '<span class="badge badge-warn">待核对数字</span>' if p.get("hallucination_warnings") else ""
             ext_link = f' <a class="ext" href="{esc(p["links"][0])}">[Project/Code]</a>' if p.get("links") else ""
+            fb = p.get("frontier_bonus", 0.0)
+            fb_part = f' · 前沿 +{fb:.2f}' if fb else ""
             score_badge = (
                 f'<span class="badge badge-score">综合 {p.get("final_score", 0):.1f}</span>'
                 f'<span class="badge badge-sub">内容 {p.get("content_score", 0):.1f} · '
                 f'相关{p.get("relevance_score",0)}/创新{p.get("novelty_score",0)}/扎实{p.get("rigor_score",0)} · '
-                f'先验 {p.get("prior_score", 0):.1f}</span>'
+                f'先验 {p.get("prior_score", 0):.1f}{fb_part}</span>'
             )
 
             contribs = p.get("core_contributions") or []
@@ -482,8 +504,10 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
             else:
                 contrib_html = inline_md_for_html(p.get("method_short", ""))
 
-            lim_auth = esc(p.get("limitations_author") or "正文未单列")
-            lim_crit = esc(p.get("limitations_critical") or p.get("limitation_cue") or "")
+            lim_auth_raw = re.sub(r"^(?:【?作者自述】?[:：]\s*)+", "", (p.get("limitations_author") or "正文未单列").strip())
+            lim_crit_raw = re.sub(r"^(?:【?审稿视角】?[:：]\s*)+", "", (p.get("limitations_critical") or p.get("limitation_cue") or "").strip())
+            lim_auth = esc(lim_auth_raw)
+            lim_crit = esc(lim_crit_raw)
             lim_html = (
                 f'<div class="lim-split">'
                 f'<div><span class="lim-tag">作者自述：</span>{pretty_math(lim_auth)}</div>'
@@ -496,7 +520,7 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
                 f'  <div class="paper-head">'
                 f'    <span class="paper-num">{num}</span>'
                 f'    <div class="paper-title"><a href="{esc(p["url"])}">{esc(p["title"])}</a> '
-                f'      <code>{esc(p["source_cat"])}</code>{v_badge}{real_badge}{ft_badge}{ext_link}{w_badge}</div>'
+                f'      <code>{esc(p["source_cat"])}</code>{v_badge}{fm_badge}{real_badge}{ft_badge}{ext_link}{w_badge}</div>'
                 f'    <span class="paper-id">arXiv:{esc(p["id"])}</span>'
                 f'  </div>'
                 f'  <div class="meta-bar">'
@@ -523,6 +547,7 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
             pis = p.get("matched_pis") or []
             org_cell = esc(orgs) + (f"<br><strong>{esc(', '.join(pis[:2]))}</strong>" if pis else "")
             v_badge = f'<span class="badge badge-venue">{esc(p["venue"])}</span>' if p.get("venue") else f'<code>{esc(p["source_cat"])}</code>'
+            fm_badge = '<span class="badge badge-fm">FM</span>' if p.get("uses_foundation_model") else ""
             r_badge = '<span class="badge badge-real">真机</span>' if p.get("has_real_robot") else ""
             w_badge = '<span class="badge badge-warn">核对</span>' if p.get("hallucination_warnings") else ""
             ext_link = f' <a href="{esc(p["links"][0])}">[Code]</a>' if p.get("links") else ""
@@ -541,7 +566,7 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
             rows.append(
                 f'<tr>'
                 f'<td><code>{esc(p["id"])}</code><br><span style="color:#64748b;font-size:6.6pt">{esc(p.get("sub_topic",""))}</span><br>{score_line}</td>'
-                f'<td><strong><a href="{esc(p["url"])}">{title_s}</a></strong>{ext_link}<br>{org_cell}<br>{v_badge}{r_badge}</td>'
+                f'<td><strong><a href="{esc(p["url"])}">{title_s}</a></strong>{ext_link}<br>{org_cell}<br>{v_badge}{fm_badge}{r_badge}</td>'
                 f'<td>{"".join(body_lines)}</td>'
                 f'</tr>'
             )
@@ -584,7 +609,7 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
   <header class="hero">
     <div class="hero-eyebrow">EmbodiedRadar v2 · Quality-First Two-Stage Pipeline · {esc(digest['listing_date'])}</div>
     <h1>具身智能论文精读日报</h1>
-    <p class="hero-sub">覆盖 {esc(cat_header)} ｜ 质量主导反灌水排序 + Tier 1 正文五段式精读（问题/方法/效果/贡献/缺陷）</p>
+    <p class="hero-sub">覆盖 {esc(cat_header)} ｜ 优先前置 World Model/WAM · VLA · 具身 Agent 与大模型融合前沿</p>
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-val">{st['unique_total']:,}</div><div class="kpi-lbl">去重抓取总数</div></div>
       <div class="kpi-card"><div class="kpi-val">{st.get('screened_new_cross', st['candidates_new_cross'])}</div><div class="kpi-lbl">Stage A 质量初筛</div></div>
@@ -594,7 +619,7 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
     </div>
   </header>
 
-  <div class="callout callout-note"><strong>筛选与防幻觉说明：</strong>核心聚焦 VLA/通用操作、世界模型/WAM、灵巧手/触觉、人形/腿式控制、具身 Agent、具身评测与安全（自动过滤纯自动驾驶、纯问卷社科与非具身水文）。排序采用 <code>综合分 = 内容分(0–10) + 0.55×先验分(0–5)</code>，Tier 1 设内容硬门槛且支持非白名单黑马直通，并自动抓取 HTML5/PDF 正文 <em>Introduction / Method / Experiments / Limitations</em> 生成五段式精读卡；所有引用数字均经原文回验。</div>
+  <div class="callout callout-note"><strong>筛选与防幻觉说明：</strong>核心优先展示<strong>世界模型/WAM、VLA/通用操作、具身 Agent</strong>以及深度结合大模型/基础模型的前沿进展，并覆盖灵巧手/触觉、人形控制与具身评测安全（自动过滤自动驾驶、无人机避障、纯问卷社科与灌水文）。排序采用 <code>综合分 = 内容分(0–10) + 0.55×先验分(0–5) + 前沿方向/大模型加成(0–1.05)</code>，Tier 1 设内容硬门槛且支持黑马直通，自动抓取正文生成五段式精读卡并做数字回验。</div>
 
   <h2 class="sec-h2">一、筛选漏斗与统计</h2>
   {build_funnel_svg(st, cats)}
@@ -639,7 +664,7 @@ def render_pdf(digest: Dict[str, Any], out_html: Path, out_pdf: Path) -> None:
             kw["executable_path"] = "/usr/bin/google-chrome"
         browser = p.chromium.launch(**kw)
         page = browser.new_page()
-        page.goto(f"file://{out_html}", wait_until="load")
+        page.goto(f"file://{out_html.resolve()}", wait_until="load")
         page.emulate_media(media="print")
         page.wait_for_timeout(300)
         page.pdf(

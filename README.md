@@ -32,8 +32,8 @@ flowchart LR
     D --> E["Markdown + A4 PDF<br/>+ 6 KB QA Summary"]
 ```
 
-- **🎯 Core 6-Track Focus & Anti-Fluff Filtering** — Strictly focuses on **VLA / General Manipulation**, **World Models / WAM**, **Dexterous Hands & Tactile**, **Humanoid & Legged Control**, **Embodied Agents & Planning**, and **Embodied Evaluation & Safety** (automatically rejecting pure autonomous driving, UAV obstacle-avoidance flight, agricultural segmentation, pure HRI surveys/policy, and non-embodied math/NLP).
-- **⚖️ Quality-First Scoring (No Prestige Lock)** — Ranks by `final_score = content_score(0–10) + 0.55 × prior_score(0–5)` with anchored 1–5 rubrics for Relevance, Novelty, and Empirical Rigor plus explicit fluff penalties. Tier 1 enforces a strict content quality gate while allowing **dark-horse papers from unlisted startups/universities** to enter on merit.
+- **🎯 Core 6-Track Focus & Frontier-First Ordering** — Strictly focuses on **World Models / WAM**, **VLA / General Manipulation**, **Embodied Agents & Planning**, **Dexterous Hands & Tactile**, **Humanoid & Legged Control**, and **Embodied Evaluation & Safety** (automatically rejecting pure autonomous driving, UAV obstacle-avoidance flight, agricultural segmentation, pure HRI surveys/policy, and non-embodied math/NLP). Tier 1 always opens with **WAM → VLA → Embodied Agents** and highlights **Foundation-Model (`基础模型/FM`)** works.
+- **⚖️ Quality-First + Frontier Scoring (No Prestige Lock)** — Ranks by `final_score = content_score(0–10) + 0.55 × prior_score(0–5) + frontier_bonus(0–1.05)` with anchored 1–5 rubrics for Relevance, Novelty, and Empirical Rigor plus explicit fluff penalties. Tier 1 enforces a strict content quality gate while allowing **dark-horse papers from unlisted startups/universities** to enter on merit.
 - **🛡️ Hardened Whitelist & PDF Page-1 Fallback** — Canonical deduplicated organizations (no alias/domain double-counting), case-sensitive safe matching (eliminates `fair`/`meta`/`1x`/`hit` false hits), org-disambiguated high-collision PIs with Unicode normalization, clause-aware venue tiers (explicitly excluding workshops/demos), and automatic `pypdf` page-1 fallback when arXiv HTML5 is 404 or broken.
 - **📖 Stage-B Full-Text 5-Part Deep Reading Cards (Tier 1: 10–15 papers)** — Automatically extracts `Introduction`, `Method`, `Experiments`, and `Limitations/Conclusion` from arXiv HTML5 (with full PDF fallback) to deliver:
   1. **问题与动机** (What problem it solves & why it matters)
@@ -41,7 +41,7 @@ flowchart LR
   3. **实验效果** (Sim vs. real-robot quantitative results vs. baselines)
   4. **核心贡献** (Concise transferable takeaways)
   5. **局限与缺陷** (Explicitly split into **Author-Stated Limitations** vs. **Critical Reviewer Perspective**)
-- **⚡ Compact Structured Quick-Scan (Tier 2: 15–20 papers) & Zero Truncation** — Tier 2 and cross-category embodied Replacements (`≤10`) render complete structured `问题 / 方法 / 效果 / 局限线索` summaries with zero mid-sentence slicing, plus automatic numeric verification against source text.
+- **📧 Built-in Daily Email Delivery with A4 PDF Attachment** — Zero-dependency Python stdlib SMTP module ([`send_email.py`](send_email.py), or `python3 pipeline.py --send-email`) emails a crisp HTML executive digest + attached A4 PDF straight to your inbox before 8:00 AM SGT via GitHub Actions or local cron.
 
 ---
 
@@ -50,7 +50,7 @@ flowchart LR
 相比 v1 的“白名单出身主导 + 115 字摘要一句话总结”，**v2 彻底解决了漏杀、水文刷分与看不懂动机/缺陷三大痛点**：
 
 1. **防漏杀**：覆盖 7 大板块（新增 `eess.SY`、`cs.GR`）与全板块具身 Replacement；HTML5 缺失或 LaTeXML 破损时自动回退 **PDF 首页解析**；Stage A 放宽至 260 篇粗筛；取消“必须 T1 机构才能进 Tier 1”的出身硬锁。
-2. **防“水文提级”**：机构按 Canonical Org 去重且封顶（不再多别名/多校叠加刷爆）、高危短词仅在作者栏区分大小写匹配、高重名 PI 绑定机构核验并按作者位去重、会议识别显式剔除 Workshop；排序改为 **内容质量主导（0–10 分 + 反灌水扣分）+ 有界先验（0–5 分）**，Tier 1 设内容硬门槛。
+2. **防“水文提级” & 前沿大模型置顶**：机构按 Canonical Org 去重且封顶、高危短词仅在作者栏区分大小写匹配、高重名 PI 绑定机构核验并按作者位去重、会议识别显式剔除 Workshop；排序改为 **内容质量主导（0–10 分 + 反灌水扣分）+ 有界先验（0–5 分）+ 前沿方向/大模型加成（0–1.05 分）**，Tier 1 优先前置 **世界模型/WAM → VLA → 具身 Agent** 与大模型融合前沿。
 3. **真正看懂动机、贡献与缺陷**：对精选出的 **Tier 1（10–15 篇）** 自动抓取正文 `Introduction / Method / Experiments / Limitations` 节选，输出**五段式深度精读卡**，并严格区分**【作者自述局限】**与**【审稿批判视角】**；**Tier 2（15–20 篇）** 输出完整无截断的 4 要素结构化速览。
 
 ### 实测基准（`2026-12-22` 超级大日 · 2,418 篇去重论文）
@@ -60,11 +60,10 @@ flowchart LR
 | Unique papers fetched (7 categories) | **2,418** (1,552 New+Cross + 866 Repl.) |
 | Stage A rubric-screened candidates | **295** (260 New+Cross + 35 Repl.) |
 | Stage B full-text 5-part deep reads (Tier 1) | **15 / 15** (14 HTML5 + 1 PDF, 100% with Limitations) |
-| Final digest structure | **Tier 1: 15** · **Tier 2: 20** · **Repl.: 10** |
+| Final digest structure | **Tier 1: 15** (5 WAM · 7 VLA · 1 Agent · 2 Humanoid) · **Tier 2: 20** · **Repl.: 10** |
 | API calls (`deepseek-flash`, `thinking: disabled`) | **311** (0 JSON/API errors) |
 | Numeric hallucination warnings | **0 / 45** |
-| Token usage | 598,645 prompt (262,784 cache hit) + 99,903 completion |
-| End-to-end runtime (cached fetch → PDF) | **88.2 s** (~155 s incl. cold arXiv fetch) |
+| Token usage | 620,744 prompt (329,856 cache hit) + 99,816 completion |
 
 > 👀 **Check the real v2 sample**: [examples/digest_2026-12-22.pdf](examples/digest_2026-12-22.pdf) · [examples/digest_2026-12-22.md](examples/digest_2026-12-22.md) · [examples/review_summary_2026-12-22.txt](examples/review_summary_2026-12-22.txt) · [examples/usage_report_2026-12-22.json](examples/usage_report_2026-12-22.json)
 
@@ -81,7 +80,7 @@ cd EmbodiedRadar
 pip install -r requirements.txt
 playwright install chromium   # skip if Google Chrome is already installed
 
-# Set your DeepSeek API key (never commit .env!)
+# Set your DeepSeek API key (and optional SMTP creds; never commit .env!)
 cp .env.example .env
 chmod 600 .env
 # Edit .env -> DEEPSEEK_API_KEY=sk-...
@@ -95,36 +94,39 @@ chmod 600 .env
 # Full run: live 7-category arXiv fetch + PDF fallback + Stage A/B DeepSeek + MD/PDF
 python3 pipeline.py
 
+# Full run + email HTML summary & attached A4 PDF (requires SMTP_* and EMAIL_TO in .env)
+python3 pipeline.py --send-email
+
 # Catch-up mode: fetch /recent (last 5 announcement days) if a daily run was missed
 python3 pipeline.py --recent
 
 # Skip Stage B full-text extraction (faster abstract-only mode)
 python3 pipeline.py --no-deep
 
-# Use deepseek-v4-pro for trend synthesis (keeps deepseek-flash for Stage A/B)
-python3 pipeline.py --use-pro-trends
-
-# Zero-token deterministic rule mode (no API key required)
-python3 pipeline.py --no-llm
-
 # Re-run from cached snapshots without hitting arXiv again
 python3 pipeline.py --skip-fetch
 ```
 
 Outputs land in `outputs/`:
-- `digest_<date>.pdf` — A4 print-ready PDF with 5-part Tier 1 cards, structured Tier 2/Repl tables, vector funnel & clickable links
+- `digest_<date>.pdf` — A4 print-ready PDF with 5-part Tier 1 cards (WAM → VLA → Agent first), structured Tier 2/Repl tables, vector funnel & clickable links
 - `digest_<date>.md` — Clean GitHub-flavored Markdown report
-- `digest_<date>.json` — Structured v2 JSON (includes full sub-scores, fluff flags, and 5-part fields)
-- `review_summary_<date>.txt` — Ultra-lean ~6 KB QA audit summary for instant agent/human inspection
+- `digest_<date>.json` — Structured v2 JSON (includes full sub-scores, FM flags, fluff flags, and 5-part fields)
+- `review_summary_<date>.txt` — Ultra-lean ~7 KB QA audit summary for instant agent/human inspection
 - `usage_report_<date>.json` — Exact DeepSeek token, cache-hit, warning & latency telemetry
 
 ---
 
-## Automate with GitHub Actions
+## Automate Daily Delivery Before 8:00 AM SGT (GitHub Actions + Email)
 
 A ready-to-run daily workflow is included at [`.github/workflows/daily_digest.yml`](.github/workflows/daily_digest.yml):
-1. Go to **Settings → Secrets and variables → Actions** and add `DEEPSEEK_API_KEY`.
-2. Runs **Mon–Fri at 01:30 UTC (09:30 SGT)** and uploads `JSON / MD / PDF / QA summary` as artifacts (or trigger manually via **Actions → Run workflow**).
+1. Go to **Settings → Secrets and variables → Actions** and add:
+   - `DEEPSEEK_API_KEY` — your DeepSeek API key
+   - `SMTP_HOST` — e.g. `smtp.gmail.com` / `smtp.qq.com` / `smtp.163.com`
+   - `SMTP_PORT` — `465` (SSL, default) or `587` (STARTTLS)
+   - `SMTP_USER` — sender email address
+   - `SMTP_PASS` — SMTP App Password / 邮箱授权码
+   - `EMAIL_TO` — recipient email address(es), comma-separated
+2. The workflow runs at **23:30 UTC Mon–Fri (= 07:30 SGT Tue–Sat)** — landing cleanly **before 8:00 AM SGT** with each of arXiv's 5 weekly batches (zero duplicates), emailing the HTML summary + A4 PDF attachment and uploading all artifacts.
 
 ---
 

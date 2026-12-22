@@ -44,11 +44,11 @@ except ImportError:
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; EmbodiedRadar/2.0)"}
 
 SUB_TOPICS = [
-    "VLA 与通用操作",
     "世界模型与 WAM",
+    "VLA 与通用操作",
+    "具身 Agent 与规划",
     "灵巧手与触觉",
     "人形与腿式控制",
-    "具身 Agent 与规划",
     "具身评测与安全",
 ]
 
@@ -913,6 +913,7 @@ JSON 输出字段：
 - fluff_flags: string[]
 - has_real_robot: bool（摘要是否明确报告了真实机器人硬件实验）
 - has_open_source: bool（摘要/注释是否明确提及开源代码/权重/数据集）
+- uses_foundation_model: bool（是否深度结合大模型/VLM/LLM/视频生成基础模型/世界基础模型/前沿编码智能体，如 VLA、WAM、VLM-Agent、Video-DiT 等；纯传统控制、经典系统辨识或无基础模型的小网络低层控制设为 false）
 - problem_short: string（1 句中文：解决什么问题 & 现有方法痛点是什么，<=55 字）
 - method_short: string（1 句中文：核心方法机制是什么，避免只堆缩写，<=65 字）
 - result_short: string（1 句中文：仿真/真机关键定量结果与相对基线提升，优先直接引用原文原始数字而非心算差值，<=65 字）
@@ -1308,17 +1309,17 @@ def write_review_summary(digest: Dict[str, Any], out_txt: Path) -> None:
         orgs = ", ".join(p.get("affiliations_norm") or []) or "N/A"
         warn = f" WARN={p['hallucination_warnings']}" if p.get("hallucination_warnings") else ""
         lines.append(
-            f"{i:2d}. [{p['id']}] {p.get('title_short') or p['title'][:40]} | "
-            f"final={p['final_score']} (content={p['content_score']} [R{p['relevance_score']}/N{p['novelty_score']}/E{p['rigor_score']}] + prior={p['prior_score']}) | "
-            f"real={p.get('has_real_robot')} | src={p.get('fulltext_source','abs')} | orgs={orgs} | pis={p.get('matched_pis',[])}{warn}"
+            f"{i:2d}. [{p['id']}] [{p.get('sub_topic','')}] {p.get('title_short') or p['title'][:38]} | "
+            f"final={p['final_score']} (content={p['content_score']} [R{p['relevance_score']}/N{p['novelty_score']}/E{p['rigor_score']}] + prior={p['prior_score']} + front={p.get('frontier_bonus',0)}) | "
+            f"fm={p.get('uses_foundation_model')} real={p.get('has_real_robot')} | src={p.get('fulltext_source','abs')} | orgs={orgs}{warn}"
         )
     lines.append("\n=== TIER 2 (Quick Scan) ===")
     for i, p in enumerate(digest["tier2"], 1):
         orgs = ", ".join((p.get("affiliations_norm") or [])[:2]) or "N/A"
         warn = f" WARN={p['hallucination_warnings']}" if p.get("hallucination_warnings") else ""
         lines.append(
-            f"{i:2d}. [{p['id']}] {p.get('title_short') or p['title'][:40]} | "
-            f"final={p['final_score']} (content={p['content_score']} + prior={p['prior_score']}) | orgs={orgs}{warn}"
+            f"{i:2d}. [{p['id']}] [{p.get('sub_topic','')}] {p.get('title_short') or p['title'][:38]} | "
+            f"final={p['final_score']} (content={p['content_score']} + prior={p['prior_score']} + front={p.get('frontier_bonus',0)}) | fm={p.get('uses_foundation_model')} | orgs={orgs}{warn}"
         )
     out_txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -1335,6 +1336,8 @@ def main():
     ap.add_argument("--no-deep", action="store_true", help="Skip Stage B full-text extraction for Tier 1")
     ap.add_argument("--no-pdf", action="store_true")
     ap.add_argument("--use-pro-trends", action="store_true")
+    ap.add_argument("--send-email", action="store_true", help="Send HTML summary + PDF attachment via SMTP after rendering")
+    ap.add_argument("--force-email", action="store_true", help="Bypass duplicate listing-date email guard")
     ap.add_argument("--out-dir", default="")
     ap.add_argument("--date", default="")
     args = ap.parse_args()
@@ -1432,7 +1435,10 @@ def main():
     if use_llm:
         stage_a_map = run_stage_a_screening(nc_for_llm + repl_for_llm, cfg, api_key, tracker)
 
-    # Merge Stage A results & compute quality-first final_score
+    topic_bonuses = cfg.get("topic_priority_bonus", {})
+    fm_bonus_val = float(cfg.get("foundation_model_bonus", 0.50))
+
+    # Merge Stage A results & compute quality-first + frontier-prioritized final_score
     def merge_stage_a(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         kept = []
         for p in items:
@@ -1455,7 +1461,11 @@ def main():
                 p["fluff_flags"] = lm.get("fluff_flags") or []
                 p["has_real_robot"] = bool(lm.get("has_real_robot", False))
                 p["has_open_source"] = bool(lm.get("has_open_source", False) or bool(p.get("links")))
+                p["uses_foundation_model"] = bool(lm.get("uses_foundation_model", False))
                 p["content_score"] = compute_content_score(lm)
+                t_bonus = float(topic_bonuses.get(p["sub_topic"], 0.0))
+                f_bonus = fm_bonus_val if p["uses_foundation_model"] else 0.0
+                p["frontier_bonus"] = round(t_bonus + f_bonus, 2)
                 p["problem_short"] = lm.get("problem_short") or ""
                 p["method_short"] = lm.get("method_short") or ""
                 p["result_short"] = lm.get("result_short") or ""
@@ -1463,7 +1473,7 @@ def main():
                 p["key_numbers"] = lm.get("key_numbers") or []
                 warns = verify_numbers_against_source(p["key_numbers"], p["abstract"] + " " + p.get("comments", ""))
                 p["hallucination_warnings"] = warns
-                p["final_score"] = round(p["content_score"] + 0.55 * p["prior_score"], 2)
+                p["final_score"] = round(p["content_score"] + 0.55 * p["prior_score"] + p["frontier_bonus"], 2)
             else:
                 p["sub_topic"] = fallback_subtopic(p["title"] + " " + p["abstract"])
                 p["title_short"] = p["title"][:42]
@@ -1474,16 +1484,18 @@ def main():
                 p["fluff_flags"] = []
                 p["has_real_robot"] = False
                 p["has_open_source"] = bool(p.get("links"))
+                p["uses_foundation_model"] = False
                 p["content_score"] = 0.0
+                p["frontier_bonus"] = round(float(topic_bonuses.get(p["sub_topic"], 0.0)), 2)
                 p["problem_short"] = p["abstract"][:140] + "..."
                 p["method_short"] = ""
                 p["result_short"] = ""
                 p["limitation_cue"] = ""
                 p["key_numbers"] = []
                 p["hallucination_warnings"] = []
-                p["final_score"] = p["prior_score"]
+                p["final_score"] = round(p["prior_score"] + p["frontier_bonus"], 2)
             kept.append(p)
-        kept.sort(key=lambda x: (-x["final_score"], -x["content_score"], -x["prior_score"], x["id"]))
+        kept.sort(key=lambda x: (-x["final_score"], -x["content_score"], -x["frontier_bonus"], -x["prior_score"], x["id"]))
         return kept
 
     nc_final = merge_stage_a(nc_for_llm)
@@ -1607,8 +1619,10 @@ def main():
             "fluff_flags": p.get("fluff_flags", []),
             "has_real_robot": p.get("has_real_robot", False),
             "has_open_source": p.get("has_open_source", False),
+            "uses_foundation_model": p.get("uses_foundation_model", False),
             "prior_score": p.get("prior_score", 0.0),
             "content_score": p.get("content_score", 0.0),
+            "frontier_bonus": p.get("frontier_bonus", 0.0),
             "final_score": p.get("final_score", 0.0),
             "problem_short": p.get("problem_short", ""),
             "method_short": p.get("method_short", ""),
@@ -1632,10 +1646,11 @@ def main():
         return base
 
     digest = {
-        "schema_version": "2.0",
+        "schema_version": "2.1",
         "listing_date": listing_date,
         "date_slug": date_slug,
         "categories": cfg["categories"],
+        "topic_display_order": cfg.get("topic_display_order", SUB_TOPICS),
         "meta": meta,
         "stats": {
             "unique_total": len(raw_data["papers"]),
@@ -1678,6 +1693,15 @@ def main():
     if not args.no_pdf:
         render_report.render_pdf(digest, html_out, pdf_out)
         print(f"[out] Wrote {pdf_out.name} ({pdf_out.stat().st_size/1024:.1f} KB)", flush=True)
+
+    if args.send_email:
+        import send_email  # noqa: E402
+        send_email.send_digest_email(
+            digest,
+            pdf_path=pdf_out if pdf_out.exists() else None,
+            state_file=cache_dir / "last_sent_date.txt",
+            force=args.force_email,
+        )
 
     print(f"[done] stats={digest['stats']} | usage={usage_dict}", flush=True)
 

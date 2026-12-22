@@ -49,7 +49,12 @@ flowchart TD
 
 $$\text{content\_score} = \text{clip}_{[0,10]}\Big(0.9\cdot\text{novelty} + 0.8\cdot\text{rigor} + 0.3\cdot\text{relevance} + 0.4\cdot\mathbb{I}_{\text{real}} + 0.15\cdot\mathbb{I}_{\text{oss}} - \text{penalty}\Big)$$
 
-$$\text{final\_score} = \text{content\_score} + 0.55 \times \text{prior\_score}$$
+- **前沿方向与大模型加成 `frontier_bonus`（0.0 – 1.05，在 `config.json` 中可调）**：
+  - 方向加权：`世界模型与 WAM (+0.55)`、`VLA 与通用操作 (+0.50)`、`具身 Agent 与规划 (+0.50)`、`灵巧手与触觉 (+0.20)`、`具身评测与安全 (+0.15)`、`人形与腿式控制 (+0.0)`；
+  - 大模型/基础模型融合加权：Stage A 识别 `uses_foundation_model == true`（深度结合 VLM/LLM/视频基础模型/世界基础模型/前沿编码智能体）时 `+0.50`，并在报告中标注紫色 `基础模型/FM` 徽章；
+  - Tier 1 分组固定按 **`世界模型与 WAM → VLA 与通用操作 → 具身 Agent 与规划 → 灵巧手与触觉 → 人形与腿式控制 → 具身评测与安全`** 顺序前置展示。
+
+$$\text{final\_score} = \text{content\_score} + 0.55 \times \text{prior\_score} + \text{frontier\_bonus}$$
 
 ### 3.3 质量硬门槛分层
 - **Tier 1（10–15 篇 · 五段式正文精读）**：必须同时满足 `relevance >= 4`、`novelty >= 4`、`rigor >= 3`、`content_score >= 7.5` 且无 `narrow_niche_or_offtopic`（无机构出身硬锁，黑马可直通）；小日不足 10 篇时温和放宽至 `content_score >= 6.8`。
@@ -58,10 +63,11 @@ $$\text{final\_score} = \text{content\_score} + 0.55 \times \text{prior\_score}$
 
 ---
 
-## 四、实测基准（`2026-12-22` · 2,418 篇去重论文）
+## 四、实测基准与定时邮件投递（`2026-12-22` · 2,418 篇去重论文）
 
 - **去重抓取**：7 板块共 2,418 篇（1,552 New+Cross + 866 Replacements）
-- **Stage A 评估**：295 篇（260 New+Cross + 35 Replacements），去噪留存 175 篇核心具身，0 报错
-- **Stage B 正文精读**：15/15 篇 Tier 1 全部拿到正文节选（14 篇 HTML5 + 1 篇 60MB 内 PDF 回退），100% 检出 Limitations/Conclusion 段落
+- **Stage A 评估**：295 篇（260 New+Cross + 35 Replacements），去噪留存 168 篇核心具身，0 报错
+- **Stage B 正文精读**：15/15 篇 Tier 1 全部拿到正文节选（14 篇 HTML5 + 1 篇 PDF 回退），100% 检出 Limitations/Conclusion 段落；其中 5 篇世界模型/WAM、7 篇 VLA、1 篇具身 Agent 置顶排在最前
 - **反幻觉数字回验**：全部 45 篇入选论文 **0 篇预警**
-- **用量与耗时**：总计 311 次 `deepseek-flash` 调用，Prompt 598,645 tok（Cache 命中 262,784），Completion 99,903 tok；缓存复跑全流程（含 PDF 渲染）仅 **88.2s**。
+- **用量**：总计 311 次 `deepseek-flash` 调用，Prompt 620,744 tok（Cache 命中 329,856），Completion 99,816 tok
+- **自动邮件投递**：内置零依赖 [send_email.py](../send_email.py)（`python3 pipeline.py --send-email`），自动发送内联样式 HTML 精读摘要 + A4 PDF 附件，并带 `last_sent_date.txt` 同批次防重发保护；GitHub Actions 默认定在 `23:30 UTC Mon–Fri`（新加坡次日 **07:30 AM**，早 8 点前稳定送达）。
