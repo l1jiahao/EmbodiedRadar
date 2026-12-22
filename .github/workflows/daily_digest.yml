@@ -1,0 +1,58 @@
+name: EmbodiedRadar Daily Digest
+
+on:
+  schedule:
+    # Mon-Fri 01:30 UTC (09:30 SGT, ~30 min after arXiv evening mailing)
+    - cron: "30 1 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      use_pro_trends:
+        description: "Use deepseek-v4-pro for trend synthesis"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  build-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system CJK fonts & Playwright Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run EmbodiedRadar pipeline
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ github.event.inputs.use_pro_trends }}" = "true" ]; then
+            EXTRA_ARGS="--use-pro-trends"
+          fi
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "DEEPSEEK_API_KEY secret not set; running in zero-token --no-llm mode."
+            EXTRA_ARGS="$EXTRA_ARGS --no-llm"
+          fi
+          python3 pipeline.py $EXTRA_ARGS
+
+      - name: Upload daily digest artifacts (JSON / MD / PDF)
+        uses: actions/upload-artifact@v4
+        with:
+          name: embodied-radar-digest-${{ github.run_number }}
+          path: outputs/*
+          retention-days: 30

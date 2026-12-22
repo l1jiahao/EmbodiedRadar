@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+cache/
+outputs/
+__pycache__/
+*.pyc
+.DS_Store

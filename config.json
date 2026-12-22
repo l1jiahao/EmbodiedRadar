@@ -1,0 +1,20 @@
+{
+  "categories": ["cs.RO", "cs.CV", "cs.AI", "cs.LG", "cs.CL"],
+  "deepseek_base_url": "https://api.deepseek.com",
+  "fast_model": "deepseek-flash",
+  "pro_model": "deepseek-v4-pro",
+  "use_pro_for_trends": false,
+  "max_workers": 6,
+  "request_timeout_sec": 60,
+  "fetch_delay_sec": 0.3,
+  "arxiv_fetch_delay_sec": 1.0,
+  "max_html_bytes": 120000,
+  "max_new_cross_for_llm": 95,
+  "max_repl_for_llm": 25,
+  "tier1_target_max": 28,
+  "tier2_target_max": 28,
+  "supp_target_max": 16,
+  "repl_target_max": 16,
+  "output_dir": "outputs",
+  "cache_dir": "cache"
+}
