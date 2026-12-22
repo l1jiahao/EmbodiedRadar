@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """
-Standalone & integrated SMTP email sender for EmbodiedRadar daily digest.
-Uses Python stdlib only (smtplib + email.message.EmailMessage).
-Attaches the A4 PDF digest and sends a crisp inline-CSS HTML executive summary.
+Standalone & integrated email sender for EmbodiedRadar daily digest.
+Supports two delivery backends:
+  1. SMTP (Python stdlib smtplib, ideal for GitHub Actions / local cron)
+  2. Gmail Plugin CLI (`gmail mutate send-with-attachment`, with automatic
+     `create-draft` fallback if `AGY_UNATTENDED` blocks direct sending)
 
-Required env vars (via .env or GitHub Actions Secrets):
+Attaches the A4 PDF digest (`EmbodiedRadar_<date>.pdf`) and sends a crisp
+inline-CSS HTML executive summary with duplicate listing-date protection.
+
+SMTP env vars (via .env or GitHub Actions Secrets):
   SMTP_HOST   e.g. smtp.gmail.com / smtp.qq.com / smtp.163.com / smtp.office365.com
   SMTP_PORT   optional, default 465 (SSL); 587 automatically uses STARTTLS
   SMTP_USER   sender login email
@@ -17,8 +22,11 @@ import argparse
 import html
 import json
 import os
+import re
+import shutil
 import smtplib
 import ssl
+import subprocess
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -162,6 +170,123 @@ def build_email_bodies(digest: Dict[str, Any]) -> tuple[str, str]:
     return "\n".join(txt_lines), html_body
 
 
+def _build_subject(digest: Dict[str, Any]) -> str:
+    return f"[EmbodiedRadar] 具身智能精读日报（{digest.get('date_slug', '')}）· {digest['stats']['tier1_count']} 篇五段精读"
+
+
+def detect_gmail_self_address() -> str:
+    """Resolve the signed-in Gmail account's default SendAs email address."""
+    try:
+        proc = subprocess.run(
+            ["gmail", "readonly", "sendas"],
+            capture_output=True, text=True, timeout=20, check=False,
+        )
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                m = re.search(r"([\w.+-]+@[\w-]+\.[\w.-]+)", line)
+                if m and "true" in line.lower():
+                    return m.group(1)
+            m = re.search(r"([\w.+-]+@[\w-]+\.[\w.-]+)", proc.stdout)
+            if m:
+                return m.group(1)
+    except Exception:
+        pass
+    return ""
+
+
+def send_digest_via_gmail_cli(
+    digest: Dict[str, Any],
+    pdf_path: Optional[Path] = None,
+    to_addr: str = "",
+    state_file: Optional[Path] = None,
+    cache_dir: Optional[Path] = None,
+    force: bool = False,
+) -> Dict[str, Any]:
+    """Send HTML digest + PDF attachment via connected `gmail` CLI (with draft fallback in AGY_UNATTENDED)."""
+    if not shutil.which("gmail"):
+        print("[gmail] Skipped: `gmail` CLI not found on PATH.", flush=True)
+        return {"status": "missing_cli"}
+
+    listing_date = digest.get("listing_date", "unknown")
+    if state_file and state_file.exists() and not force:
+        last_sent = state_file.read_text(encoding="utf-8").strip()
+        if last_sent == listing_date:
+            print(f"[gmail] Skipped duplicate send: listing_date '{listing_date}' was already emailed.", flush=True)
+            return {"status": "skipped_duplicate", "listing_date": listing_date}
+
+    recipient = (to_addr or os.environ.get("EMAIL_TO", "")).strip() or detect_gmail_self_address()
+    if not recipient:
+        print("[gmail] Failed: could not determine recipient email address.", flush=True)
+        return {"status": "missing_recipient"}
+
+    work_dir = cache_dir or (pdf_path.parent if pdf_path else Path("."))
+    work_dir.mkdir(parents=True, exist_ok=True)
+    date_slug = digest.get("date_slug", "digest")
+    html_file = work_dir / f"email_body_{date_slug}.html"
+    _, html_body = build_email_bodies(digest)
+    html_file.write_text(html_body, encoding="utf-8")
+
+    attach_file: Optional[Path] = None
+    if pdf_path and pdf_path.exists():
+        attach_file = work_dir / f"EmbodiedRadar_{date_slug}.pdf"
+        shutil.copy2(pdf_path, attach_file)
+
+    subject = _build_subject(digest)
+    if attach_file:
+        cmd = [
+            "gmail", "mutate", "send-with-attachment",
+            "--to", recipient,
+            "--subject", subject,
+            "--html",
+            "--body-file", str(html_file),
+            "--default-style", "",
+            "--file", str(attach_file),
+        ]
+    else:
+        cmd = [
+            "gmail", "mutate", "send",
+            "--to", recipient,
+            "--subject", subject,
+            "--html",
+            "--body-file", str(html_file),
+            "--default-style", "",
+        ]
+
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+    if proc.returncode == 0:
+        if state_file:
+            state_file.parent.mkdir(parents=True, exist_ok=True)
+            state_file.write_text(listing_date, encoding="utf-8")
+        print(f"[gmail] Sent digest ({listing_date}) to {recipient} (pdf={bool(attach_file)}).", flush=True)
+        return {"status": "sent", "to": recipient, "stdout": proc.stdout.strip()}
+
+    combined_err = (proc.stderr + "\n" + proc.stdout).strip()
+    # Officially documented workaround if AGY_UNATTENDED blocks outbound send
+    if "unattended" in combined_err.lower() or "agy_unattended" in combined_err.lower():
+        draft_cmd = [
+            "gmail", "mutate", "create-draft",
+            "--to", recipient,
+            "--subject", subject,
+            "--html",
+            "--body-file", str(html_file),
+            "--default-style", "",
+        ]
+        if attach_file:
+            draft_cmd += ["--file", str(attach_file)]
+        dproc = subprocess.run(draft_cmd, capture_output=True, text=True, timeout=60, check=False)
+        if dproc.returncode == 0:
+            if state_file:
+                state_file.parent.mkdir(parents=True, exist_ok=True)
+                state_file.write_text(listing_date, encoding="utf-8")
+            print(f"[gmail] Direct send blocked by AGY_UNATTENDED; saved Gmail draft for {recipient}.", flush=True)
+            return {"status": "draft_created", "to": recipient, "stdout": dproc.stdout.strip()}
+        print(f"[gmail] Draft fallback failed: {dproc.stderr.strip() or dproc.stdout.strip()}", flush=True)
+        return {"status": "error", "error": (dproc.stderr + "\n" + dproc.stdout).strip()}
+
+    print(f"[gmail] Send failed: {combined_err}", flush=True)
+    return {"status": "error", "error": combined_err}
+
+
 def send_digest_email(
     digest: Dict[str, Any],
     pdf_path: Optional[Path] = None,
@@ -190,7 +315,7 @@ def send_digest_email(
     plain_body, html_body = build_email_bodies(digest)
 
     msg = EmailMessage()
-    msg["Subject"] = f"[EmbodiedRadar] 具身智能精读日报（{digest.get('date_slug', '')}）· {digest['stats']['tier1_count']} 篇五段精读"
+    msg["Subject"] = _build_subject(digest)
     msg["From"] = email_from
     msg["To"] = ", ".join(recipients)
     msg.set_content(plain_body)
@@ -227,9 +352,11 @@ def send_digest_email(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Send EmbodiedRadar digest email with PDF attachment via SMTP")
+    ap = argparse.ArgumentParser(description="Send EmbodiedRadar digest email with PDF attachment via SMTP or Gmail CLI")
     ap.add_argument("--digest-json", required=True, help="Path to outputs/digest_<date>.json")
     ap.add_argument("--pdf", default="", help="Optional path to outputs/digest_<date>.pdf")
+    ap.add_argument("--via-gmail-cli", action="store_true", help="Send via connected Gmail plugin CLI instead of SMTP")
+    ap.add_argument("--to", default="", help="Recipient email override (Gmail CLI defaults to signed-in account)")
     ap.add_argument("--state-file", default="", help="Optional path to last_sent_date.txt for duplicate guard")
     ap.add_argument("--force", action="store_true", help="Send even if listing_date matches last_sent_date")
     args = ap.parse_args()
@@ -239,7 +366,19 @@ def main() -> None:
     digest = json.loads(Path(args.digest_json).read_text(encoding="utf-8"))
     pdf_p = Path(args.pdf) if args.pdf else Path(args.digest_json).with_suffix(".pdf")
     state_p = Path(args.state_file) if args.state_file else None
-    send_digest_email(digest, pdf_path=pdf_p if pdf_p.exists() else None, state_file=state_p, force=args.force)
+    if args.via_gmail_cli:
+        res = send_digest_via_gmail_cli(
+            digest,
+            pdf_path=pdf_p if pdf_p.exists() else None,
+            to_addr=args.to,
+            state_file=state_p,
+            cache_dir=base_dir / "cache",
+            force=args.force,
+        )
+        if res.get("status") == "error":
+            raise SystemExit(1)
+    else:
+        send_digest_email(digest, pdf_path=pdf_p if pdf_p.exists() else None, state_file=state_p, force=args.force)
 
 
 if __name__ == "__main__":

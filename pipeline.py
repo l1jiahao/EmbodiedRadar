@@ -1337,6 +1337,8 @@ def main():
     ap.add_argument("--no-pdf", action="store_true")
     ap.add_argument("--use-pro-trends", action="store_true")
     ap.add_argument("--send-email", action="store_true", help="Send HTML summary + PDF attachment via SMTP after rendering")
+    ap.add_argument("--send-gmail", action="store_true", help="Send HTML summary + PDF attachment via connected Gmail plugin CLI")
+    ap.add_argument("--email-to", default="", help="Recipient email override for --send-gmail")
     ap.add_argument("--force-email", action="store_true", help="Bypass duplicate listing-date email guard")
     ap.add_argument("--out-dir", default="")
     ap.add_argument("--date", default="")
@@ -1702,6 +1704,18 @@ def main():
             state_file=cache_dir / "last_sent_date.txt",
             force=args.force_email,
         )
+
+    if args.send_gmail:
+        import send_email  # noqa: E402
+        res = send_email.send_digest_via_gmail_cli(
+            digest,
+            pdf_path=pdf_out if pdf_out.exists() else None,
+            to_addr=args.email_to,
+            state_file=cache_dir / "last_sent_date.txt",
+            cache_dir=cache_dir,
+            force=args.force_email,
+        )
+        print(f"[gmail] result={res.get('status')}", flush=True)
 
     print(f"[done] stats={digest['stats']} | usage={usage_dict}", flush=True)
 
