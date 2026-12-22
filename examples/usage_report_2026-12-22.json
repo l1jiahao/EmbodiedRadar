@@ -1,0 +1,12 @@
+{
+  "fast_model": "deepseek-flash",
+  "calls": 311,
+  "stage_a_calls": 295,
+  "stage_b_calls": 15,
+  "errors": 0,
+  "prompt_tokens": 598645,
+  "cache_hit_tokens": 262784,
+  "completion_tokens": 99903,
+  "papers_with_num_warnings": 0,
+  "elapsed_sec": 88.2
+}

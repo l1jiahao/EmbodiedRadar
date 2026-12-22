@@ -1,32 +1,33 @@
 ---
 name: embodied-radar
-description: Daily Embodied AI arXiv paper radar. Fetches the latest cs.RO/cs.CV/cs.AI/cs.LG/cs.CL announcements, extracts verified affiliations from arXiv HTML5, scores via a customizable lab/PI whitelist, offloads bulk semantic filtering & Chinese summarization to DeepSeek API with anti-hallucination number verification, and renders publication-grade Markdown and A4 PDF digests.
+description: Daily Embodied AI arXiv paper radar (v2). Fetches 7 categories (cs.RO/CV/AI/LG/CL/eess.SY/cs.GR), extracts verified affiliations via HTML5 + PDF page-1 fallback, scores with canonical org/PI priors and quality-first anti-fluff DeepSeek rubrics, runs Stage-B full-text extraction for 5-part deep reading cards on Tier 1 (10-15 papers), and renders publication-grade Markdown and A4 PDF digests.
 ---
 
-# EmbodiedRadar
+# EmbodiedRadar v2
 
-Use this skill when the user asks for today's or the latest arXiv Embodied AI / Robotics / VLA / World-Action Model / Humanoid / Dexterous Manipulation papers, wants them filtered by top labs and prominent scholars, or wants a formatted Markdown/PDF daily digest.
+Use this skill when the user asks for today's or the latest arXiv Embodied AI papers across **VLA/Manipulation, World Models/WAM, Dexterous Hands & Tactile, Humanoid & Legged Control, Embodied Agents, and Embodied Eval & Safety**, wants quality-first anti-fluff filtering, or wants a 5-part deep-read PDF/Markdown digest.
 
 ## Workflow
 
 1. **Ensure configuration**:
-   - The skill reads `DEEPSEEK_API_KEY` from the environment or a local gitignored `.env` file (never hardcode or commit API keys).
-   - If `DEEPSEEK_API_KEY` is unavailable, run in zero-token rule mode with `--no-llm`.
-   - Customize tracked labs, email domains, PIs, venues, and keywords in `whitelist.json`.
+   - Reads `DEEPSEEK_API_KEY` from the environment or a local gitignored `.env` file (`chmod 600`; never commit keys).
+   - If `DEEPSEEK_API_KEY` is unavailable, run with `--no-llm`.
+   - Customize canonical labs, org-disambiguated PIs, venue tiers, and keywords in `whitelist.json`.
 
-2. **Run the hybrid pipeline**:
+2. **Run the two-stage pipeline**:
 
    ```bash
-   python3 pipeline.py                # Live arXiv fetch + DeepSeek batch extract + MD/PDF
-   python3 pipeline.py --no-pdf       # Faster JSON + Markdown only
+   python3 pipeline.py                # Live 7-cat arXiv fetch + PDF fallback + Stage A/B DeepSeek + MD/PDF
+   python3 pipeline.py --recent       # Catch-up mode across /recent (last 5 announcement days)
+   python3 pipeline.py --skip-fetch   # Re-run from cached snapshots
+   python3 pipeline.py --no-pdf       # Faster JSON + Markdown + QA summary only
+   python3 pipeline.py --no-deep      # Skip Stage B full-text extraction
    python3 pipeline.py --no-llm       # Pure deterministic rule mode (0 LLM tokens)
-   python3 pipeline.py --use-pro-trends  # Use deepseek-v4-pro for trend synthesis
    ```
 
 3. **Keep main-model context lean (review only what matters)**:
-   - Do **not** read raw `cache/arxiv_new_all.json` or full `cache/affiliations_cache.json`.
-   - Inspect only `outputs/usage_report_<date>.json`, flagged `hallucination_warnings`, and the compact Tier 1 / trend summary from `outputs/digest_<date>.json`.
-   - Verify any paper marked with a numeric warning or missing HTML affiliation before presenting final takeaways.
+   - Do **not** read raw `cache/arxiv_new_all.json`, `cache/affiliations_cache.json`, or `cache/fulltext_cache.json`.
+   - Inspect only `outputs/review_summary_<date>.txt` (~6 KB) and `outputs/usage_report_<date>.json` to verify counts, scores, full-text coverage, and any flagged `hallucination_warnings`.
 
 4. **Deliver outputs**:
-   - Share `outputs/digest_<date>.pdf` (if rendered) and `outputs/digest_<date>.md`, highlighting the listing date, key counts, flagged warnings, and top recommended papers.
+   - Share `outputs/digest_<date>.pdf` and `outputs/digest_<date>.md`, summarizing the listing date, funnel counts, any numeric warnings, and top Tier 1 papers.
